@@ -1,31 +1,211 @@
 # Hybrid Search Engine
 
-A document-based hybrid search application.
+A document retrieval application that combines **Dense Vector Search** and **Sparse Keyword Search** to retrieve relevant information from PDF, DOCX, and TXT documents.
 
-## Technologies
-- Python
-- Streamlit
-- Sentence Transformers (BGE-small)
-- Qdrant
-- BM25
-- Reciprocal Rank Fusion (RRF)
+The system uses **BGE embeddings, Qdrant, BM25, and Reciprocal Rank Fusion (RRF)** to combine semantic understanding with exact keyword matching.
 
-## Supported Documents
-- PDF
-- DOCX
-- TXT
+**Live Demo:** https://hybrid-search-ai.streamlit.app/
 
-## Features
-- Document upload and processing
-- Dense vector search
-- Sparse keyword search
-- Hybrid search using RRF
-- Metadata-based filtering
-- Search result ranking
+**GitHub Repository:** https://github.com/Purnank-Gupta/hybrid-search-engine
 
-## Run Locally
-Install dependencies:
+## Overview
+
+Traditional keyword-based search can miss relevant information when users phrase a query differently from the document. Semantic search can understand meaning but may overlook exact keywords, technical terms, or identifiers.
+
+This project addresses both limitations through **Hybrid Retrieval**.
+
+- **Dense Retrieval:** Finds semantically similar content using vector embeddings.
+- **Sparse Retrieval:** Finds keyword-based matches using BM25.
+- **Hybrid Retrieval:** Combines both rankings using Reciprocal Rank Fusion (RRF).
+
+## Architecture
+
+The retrieval pipeline follows this workflow:
+
+1. User submits a search query.
+2. Dense retrieval generates query embeddings using BGE.
+3. Qdrant retrieves semantically relevant document chunks.
+4. Sparse retrieval uses BM25 to find keyword-based matches.
+5. Reciprocal Rank Fusion combines both retrieval rankings.
+6. Metadata filtering helps narrow the results.
+7. The Streamlit interface displays the final ranked results.
+
+## Technology Stack
+
+- **Programming Language:** Python
+- **User Interface:** Streamlit
+- **Embedding Model:** BAAI/bge-small-en-v1.5
+- **Vector Database:** Qdrant
+- **Sparse Retrieval:** BM25 (rank_bm25)
+- **Hybrid Ranking:** Reciprocal Rank Fusion (RRF)
+- **Document Processing:** PyMuPDF and python-docx
+- **Data Processing:** NumPy
+- **Development Environment:** Google Colab
+- **Deployment:** Streamlit Community Cloud
+- **Version Control:** GitHub
+
+## Key Features
+
+### 1. Document Ingestion
+
+- Upload PDF, DOCX, and TXT documents.
+- Extract text from uploaded documents.
+- Clean extracted text.
+- Split documents into smaller chunks.
+- Attach metadata to chunks, including document identifiers and chunk information.
+
+### 2. Dense Retrieval
+
+- Generates vector embeddings using BGE-small-en-v1.5.
+- Stores document vectors in Qdrant.
+- Retrieves semantically relevant chunks based on query similarity.
+
+### 3. Sparse Retrieval
+
+- Uses BM25 for keyword-based retrieval.
+- Identifies exact keyword matches.
+- Complements semantic retrieval.
+
+### 4. Hybrid Retrieval
+
+- Combines dense and sparse search results.
+- Uses Reciprocal Rank Fusion (RRF).
+- Produces a unified ranking based on retrieval positions.
+
+### 5. Metadata Filtering
+
+- Supports filtering retrieved results using document metadata.
+- Helps narrow the search to relevant documents.
+
+### 6. Retrieval Result Analysis
+
+Displays:
+
+- Retrieved document name.
+- Document ID and chunk ID.
+- Dense retrieval rank and similarity score.
+- Sparse retrieval rank and BM25 score.
+- Matched keywords.
+- Final RRF score.
+- Retrieved chunk text.
+
+## Retrieval Methodology
+
+The project uses **Reciprocal Rank Fusion (RRF)** to combine results from Dense Retrieval and Sparse Retrieval.
+
+Instead of directly combining their raw scores, RRF combines the ranking positions of results from both retrieval systems.
+
+- **Dense Retrieval:** Ranks document chunks based on semantic similarity.
+- **Sparse Retrieval:** Ranks document chunks based on keyword relevance using BM25.
+- **Rank Fusion:** Combines both rankings using RRF.
+- **Final Ranking:** Produces a unified list of results, ordered by their combined RRF scores.
+
+This approach helps retrieve relevant information by leveraging both semantic understanding and exact keyword matching.
+
+## Evaluation
+
+The retrieval pipeline was evaluated using the **SciFact dataset**.
+
+The evaluation produced the following results:
+
+- **Precision@5:** 0.168
+- **Recall@5:** 0.7717
+- **Mean Reciprocal Rank (MRR):** 0.6639
+
+**Evaluation Metrics:**
+
+- **Precision@5:** Measures the proportion of relevant results among the top five retrieved results.
+- **Recall@5:** Measures how many relevant results were retrieved within the top five.
+- **MRR:** Measures how highly the first relevant result is ranked.
+
+These results represent the experimental retrieval evaluation, not a guarantee of performance on every uploaded document collection.
+
+## Project Structure
+
+```text
+hybrid-search-engine/
+│
+├── app.py
+├── requirements.txt
+├── README.md
+├── .gitignore
+└── __init__.py
+```
+
+The main application logic is contained in `app.py`.
+
+## Installation and Local Setup
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Purnank-Gupta/hybrid-search-engine.git
+```
+
+### 2. Navigate to the Project Directory
+
+```bash
+cd hybrid-search-engine
+```
+
+### 3. Install Dependencies
+
+```bash
 pip install -r requirements.txt
+```
 
-Start the application:
+### 4. Run the Application
+
+```bash
 streamlit run app.py
+```
+
+The application will be available at:
+
+```text
+http://localhost:8501
+```
+
+## How to Use
+
+1. Open the [Live Application](https://hybrid-search-ai.streamlit.app/).
+2. Upload your PDF, DOCX, or TXT documents.
+3. Allow the application to process and index the documents.
+4. Enter a natural-language search query.
+5. Select the number of results to retrieve.
+6. Review the dense, sparse, and hybrid retrieval results.
+7. Inspect the retrieved text and metadata.
+
+## Current Limitations
+
+- The application is a retrieval engine, not a generative RAG chatbot. It retrieves relevant text chunks but does not generate answers using an LLM.
+- Qdrant currently uses in-memory storage.
+- Uploaded documents and their indexes are not backed by persistent cloud storage.
+- Data may need to be uploaded and indexed again after an application restart.
+- Retrieval quality depends on document quality, chunking, metadata, and query formulation.
+
+## Future Improvements
+
+- Integrate persistent Qdrant Cloud storage.
+- Add durable document storage.
+- Implement document-level update and deletion.
+- Add retrieval confidence and relevance evaluation.
+- Integrate an LLM for answer generation with source citations.
+- Add user authentication and document-level access control.
+- Improve scalability for larger document collections.
+
+## Author
+
+**Purnank Gupta**
+
+IIT Jodhpur | School of Artificial Intelligence
+
+GitHub: https://github.com/Purnank-Gupta
+
+---
+
+**Project:** Hybrid Search Engine
+
+**Status:** Deployed | Retrieval Pipeline Operational
+
+**Live Application:** https://hybrid-search-ai.streamlit.app/
