@@ -77,18 +77,50 @@ class BaselineRAGTests(unittest.TestCase):
         self.assertIn("northstar.docx", messages[1]["content"])
 
     def test_answer_accepts_only_known_source_ids(self):
-        fake = FjG‘Ü›ÜPÛY[
-œÛÛ‹™[\ÊÂˆ˜[œİÙ\˜X›HˆYKˆ˜[œİÙ\ˆˆ‘[\ŞYY\È™XÙZ]™HŒ^\ÈÙˆZY[›X[X]™HÔÌWKˆ‹ˆœÛİ\˜ÙWÚYÈˆÈ”ÌH‹”ÎNH—KˆJJBˆ™\İ[HÙ[™\˜]WÜ˜Y×Ø[œİÙ\Šˆ•Ú]\ÈH[›X[X]™HÛXŞOÈ‹Ù[‹œ™]šY]˜[\İZÙ^H‹ÛY[Y˜ZÙBˆ
-BˆÙ[‹˜\ÜÙ\\]X[
-™\İ[Èœİ]\È—KœİXØÙ\ÜÈŠBˆÙ[‹˜\ÜÙ\\]X[
-ÜÖÈœÛİ\˜ÙWÚY—H›ÜˆÈ[ˆ™\İ[ÈœÛİ\˜Ù\È—WKÈ”ÌH—JBˆÙ[‹˜\ÜÙ\\]X[
-˜ZÙK›\İÜ™\]Y\İÈ›[Ù[—Kœ]Ù[‹Ü]Ù[ŒËLØˆŠBˆÙ[‹˜\ÜÙ\\]X[
-˜ZÙK›\İÜ™\]Y\İÈœ™\ÜÛœÙWÙ›Ü›X]—KÈ\HˆšœÛÛ—ÛØš™XİŸJBˆÙ[‹˜\ÜÙ\\]X[
-˜ZÙK›\İÜ™\]Y\İÈ›X^ØÛÛ\][Û—İÚÙ[œÈ—KWÌ
-BˆÙ[‹˜\ÜÙ\\]X[
-˜ZÙK›\İÜ™\]Y\İÈœ™X\ÛÛš[™×ÙY™›Ü—K››Û™HŠBˆÙ[‹˜\ÜÙ\\]X[
-˜ZÙK›\İÜ™\]Y\İÈœ™X\ÛÛš[™×Ù›Ü›X]—KšY[ˆŠB‚ˆYˆ\İİ[œİ\ÜYÚ[›[™WÜÛİ\˜ÙWØØ]\Ù\×ØXœİ[[ÛŠÙ[ŠN‚ˆ˜ZÙHH˜ZÙQÜ›ÜPÛY[
-œÛÛ‹™[\ÊÂˆ˜[œİÙ\˜X›HˆYKˆ˜[œİÙ\ˆˆ•HÛXŞH[İÜÈŒ^\ÈÔÎNWKˆ‹ˆœÛİ\˜ÙWÚYÈˆÈ”ÌH—KˆJJBˆ™\İ[HÙ[™\˜]WÜ˜Y×Ø[œİÙ\Šˆ•Ú]\ÈH[›X[X]™HÛXŞOÈ‹Ù[‹œ™]šY]˜[\İZÙ^H‹ÛY[Y˜ZÙBˆ
-BˆÙ[‹˜\ÜÙ\\]X[
-™\İ[Èœİ]\È—Kš[œİY™šXÚY[ØÛÛ^ŠBˆÙ[‹˜\ÜÙ\˜[ÙJ™\İ[È˜[œİÙ\˜X›H—JB‚ˆYˆ\İÛ[Ù[ØØ[—ØXœİZ[—İÚ[—Ü™[]YØÛÛ^Ú\×Ú\œ™[]˜[
-Ù[ŠN‚ˆ˜ZÙHHš‘äw&÷6Æ–VçB†§6öâæGV×2‡°¢&ç7vW&&ÆR#¢fÇ6RÀ¢&ç7vW"#¢%F†Rf–Æ&ÆRFö7VÖVçG2Fòæ÷BFW67&–&R&VçFÂÆVfRâ"À¢'6÷W&6Uö–G2#¢µÒÀ¢Ò’¢&W7VÇBÒvVæW&FU÷&uöç7vW"€¢%v†B—2F†R&VçFÂÆVfRöÆ–7“ò"Â6VÆbç&WG&–WfÂÂ'FW7BÖ¶W’"Â6Æ–VçCÖf¶P¢¢6VÆbæ76W'DWVÂ‡&W7VÇE²'7FGW2%ÒÂ&–ç7Vff–6–VçEö6öçFW‡B"¢6VÆbæ76W'DWVÂ‡&W7VÇE²'6÷W&6W2%ÒÂµÒ ¢FVbFW7Eö&Eö6öçFW‡EöÆ–Ö—Eö—5÷&V¦V7FVB‡6VÆb“ ¢v—F‚6VÆbæ76W'E&—6W2…fÇVTW'&÷"“ ¢76VÖ&ÆUö6öçFW‡B‡6VÆbç&WG&–WfÂÂÖ…ö6öçFW‡Eö6†'3Ó  ¦–bõöæÖUõòÓÒ%õöÖ–åõò# ¢Væ—GFW7BæÖ–â‚ 
+        fake = FakeGroqClient(json.dumps({
+            "answerable": True,
+            "answer": "Employees receive 20 days of paid annual leave [S1].",
+            "source_ids": ["S1", "S99"],
+        }))
+        result = generate_rag_answer(
+            "What is the annual leave policy?", self.retrieval, "test-key", client=fake
+        )
+        self.assertEqual(result["status"], "success")
+        self.assertEqual([s["source_id"] for s in result["sources"]], ["S1"])
+        self.assertEqual(fake.last_request["model"], "qwen/qwen3.8-27b")
+        self.assertEqual(fake.last_request["response_format"], {"type": "json_object"})
+        self.assertEqual(fake.last_request["max_completion_tokens"], 1_000)
+        self.assertEqual(fake.last_request["reasoning_effort"], "none")
+        self.assertEqual(fake.last_request["reasoning_format"], "hidden")
+
+    def test_unsupported_inline_source_causes_abstention(self):
+        fake = FakeGroqClient(json.dumps({
+            "answerable": True,
+            "answer": "The policy allows 20 days [S99].",
+            "source_ids": ["S1"],
+        }))
+        result = generate_rag_answer(
+            "What is the annual leave policy?", self.retrieval, "test-key", client=fake
+        )
+        self.assertEqual(result["status"], "insufficient_context")
+        self.assertFalse(result["answerable"])
+
+    def test_model_can_abstain_when_related_context_is_irrelevant(self):
+        fake = FakeGroqClient(json.dumps({
+            "answerable": False,
+            "answer": "The available documents do not describe parental leave.",
+            "source_ids": [],
+        }))
+        result = generate_rag_answer(
+            "What is the parental leave policy?", self.retrieval, "test-key", client=fake
+        )
+        self.assertEqual(result["status"], "insufficient_context")
+        self.assertEqual(result["sources"], [])
+
+    def test_bad_context_limit_is_rejected(self):
+        with self.assertRaises(ValueError):
+            assemble_context(self.retrieval, max_context_chars=0)
+
+
+if __name__ == "__main__":
+    unittest.main()

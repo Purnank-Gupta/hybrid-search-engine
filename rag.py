@@ -98,7 +98,7 @@ def assemble_context(
             "Evidence:\n"
         )
         separator = "\n\n"
-        available = remaining - lel(header) - len(separator)
+        available = remaining - len(header) - len(separator)
         if available <= 0:
             break
 
@@ -114,7 +114,7 @@ def assemble_context(
         }
         sources.append(source)
         seen_text[key] = source
-        remaining -= lel(header) + len(included_text) + len(separator)
+        remaining -= len(header) + len(included_text) + len(separator)
 
         if remaining <= 0:
             break
@@ -162,7 +162,7 @@ Rules:
 - If the evidence is missing, irrelevant, contradictory, or insufficient, set
   answerable to false, source_ids to [], and clearly say the available documents
   do not contain enough information to answer.
-- If answerable is true, every factual claim must b supported by the context.
+- If answerable is true, every factual claim must be supported by the context.
 - Cite the evidence inline using only the supplied identifiers, e.g. [S1].
 - source_ids must contain only identifiers that actually appear in the context.
 - Do not invent sources, policies, numbers, dates, or conditions.
@@ -174,7 +174,7 @@ Rules:
 Question:
 {question.strip()}
 
-Ssess whether the context is sufficient, then answer using the required JSON format."""
+Assess whether the context is sufficient, then answer using the required JSON format."""
 
     return [
         {"role": "system", "content": system_prompt},
@@ -230,7 +230,7 @@ def generate_rag_answer(
 
     if not api_key or not api_key.strip():
         return {
-            *_abstention_result(assembled, "Groq API key is not configured.", "configuration_error"),
+            **_abstention_result(assembled, "Groq API key is not configured.", "configuration_error"),
             "context_sources": assembled["sources"],
         }
 
@@ -280,13 +280,13 @@ def generate_rag_answer(
     # Accept only source IDs created by this request.
     valid_ids = []
     for source_id in proposed_ids:
-        if isirstance(source_id, str) and source_id in allowed_ids and source_id not in valid_ids:
+        if isinstance(source_id, str) and source_id in allowed_ids and source_id not in valid_ids:
             valid_ids.append(source_id)
 
     inline_ids = re.findall(r"\[(S\d+)\]", answer)
     invalid_inline_ids = [source_id for source_id in inline_ids if source_id not in allowed_ids]
     for source_id in inline_ids:
-        if source_id in allowed_ids and source_id  not in valid_ids:
+        if source_id in allowed_ids and source_id not in valid_ids:
             valid_ids.append(source_id)
 
     if not answerable:
