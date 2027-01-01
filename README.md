@@ -209,3 +209,47 @@ GitHub: https://github.com/Purnank-Gupta
 **Status:** Deployed | Retrieval Pipeline Operational
 
 **Live Application:** https://hybrid-search-ai.streamlit.app/
+
+## Baseline RAG Extension
+
+The `baseline-rag` branch adds an initial RAG workflow on top of the existing
+hybrid retrieval pipeline. BGE-small, Qdrant, BM25, and RRF remain responsible
+for retrieving evidence. A Groq-hosted Qwen model uses the retrieved evidence
+to generate a grounded answer and cite source identifiers.
+
+### Additional requirement
+
+The Groq Python SDK is included in `requirements.txt`:
+
+```bash
+pip install groq
+```
+
+### Configure Groq on Streamlit Community Cloud
+
+In the app's Settings → Secrets, configure:
+
+```toml
+GROQ_API_KEY = "your-key-here"
+```
+
+Never store the API key in source code or commit it to GitHub.
+
+### RAG behaviour
+
+- Retrieved chunks are assembled into a source-labelled context.
+- Exact duplicate chunk text is supplied once; duplicate file metadata is kept.
+- The model assesses whether the supplied evidence is sufficient before
+  answering. Missing or irrelevant evidence should lead to an abstention.
+- Returned source identifiers are checked against the sources supplied to the
+  model before they are displayed.
+
+The initial generation model is `qwen/qwen3.8-27b` on Groq. It is currently a
+preview model, so availability and limits can change. Check Groq's model page
+and your account limits before deployment.
+
+### RAG unit tests
+
+Run `python -m unittest -v test_rag.py`. The tests mock the Groq client and do
+not consume API quota.
+

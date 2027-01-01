@@ -6,3 +6,4 @@ pymupdf
 python-docx
 numpy
 torch
+groq
