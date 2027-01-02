@@ -14,6 +14,7 @@ from sentence_transformers import SentenceTransformer
 from qdrant_client import QdrantClient, models
 from rank_bm25 import BM25Okapi
 from rag import DEFAULT_LLM_MODEL, generate_rag_answer
+from reranker import load_reranker, rerank_results
 
 
 # ============================================================
@@ -377,6 +378,7 @@ def hybrid_search(
     bm25,
     chunks,
     query,
+    reranker,
     top_k=5,
     candidate_k=20,
     filename=None
@@ -460,8 +462,14 @@ def hybrid_search(
 
         })
 
-        if len(final_results) >= top_k:
-            break
+    # Rerank the complete RRF candidate pool before selecting final top-k.
+    rrf_candidate_count = len(final_results)
+    reranked_results = rerank_results(
+        query=query,
+        candidates=final_results,
+        reranker=reranker,
+        top_k=top_k
+    )
 
     return {
 
@@ -471,7 +479,9 @@ def hybrid_search(
 
         "sparse_results": sparse_results,
 
-        "hybrid_results": final_results
+        "hybrid_results": reranked_results,
+        "rrf_candidate_count": rrf_candidate_count,
+        "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
     }
 
@@ -501,13 +511,13 @@ st.caption(
 @st.cache_resource
 def initialize_resources():
 
-    return load_model(), create_vector_store()
+    return load_model(), create_vector_store(), load_reranker()
 
 
 try:
 
-    with st.spinner("Loading embedding model..."):
-        model, client = initialize_resources()
+    with st.spinner("Loading embedding and reranker models..."):
+        model, client, reranker = initialize_resources()
 
 except Exception as error:
 
@@ -712,6 +722,7 @@ if st.button("🔍 Search", type="primary", use_container_width=True):
                     bm25=st.session_state.bm25,
                     chunks=st.session_state.chunks,
                     query=query,
+                    reranker=reranker,
                     top_k=top_k,
                     candidate_k=20,
                     filename=filename_filter
@@ -739,7 +750,7 @@ if results is not None:
     st.write(f"**Query:** {results['query']}")
 
     # Retrieval statistics
-    stat1, stat2, stat3 = st.columns(3)
+    stat1, stat2, stat3, stat4 = st.columns(4)
 
     stat1.metric(
         "Dense candidates",
@@ -752,7 +763,12 @@ if results is not None:
     )
 
     stat3.metric(
-        "Final hybrid results",
+        "RRF candidates",
+        results.get("rrf_candidate_count", len(results["hybrid_results"]))
+    )
+
+    stat4.metric(
+        "Final reranked results",
         len(results["hybrid_results"])
     )
 
@@ -775,9 +791,14 @@ if results is not None:
                     f"#{rank} — {chunk['filename']}"
                 )
 
-                # Final ranking
-                st.metric(
-                    "Final RRF Score",
+                # Cross-Encoder score determines the displayed final order.
+                score_col1, score_col2 = st.columns(2)
+                score_col1.metric(
+                    "Cross-Encoder Score",
+                    f"{item['reranker_score']:.6f}"
+                )
+                score_col2.metric(
+                    "RRF Score",
                     f"{item['rrf_score']:.6f}"
                 )
 
@@ -903,6 +924,7 @@ if st.button("✨ Generate RAG Answer", type="primary", use_container_width=True
                         bm25=st.session_state.bm25,
                         chunks=st.session_state.chunks,
                         query=rag_question,
+                        reranker=reranker,
                         top_k=top_k,
                         candidate_k=20,
                         filename=(None if selected_file == "All Documents" else selected_file)
@@ -970,6 +992,5 @@ if st.session_state.last_rag_result is not None:
 st.divider()
 
 st.caption(
-    "Hybrid Search Engine | Advanced Retrieval Results | "
-    "BGE-small + Qdrant + BM25 + RRF"
+    "Hybrid Search Engine | BGE-small + Qdrant + BM25 + RRF + Cross-Encoder Reranking"
 )
