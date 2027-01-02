@@ -15,6 +15,7 @@ from qdrant_client import QdrantClient, models
 from rank_bm25 import BM25Okapi
 from rag import DEFAULT_LLM_MODEL, generate_rag_answer
 from reranker import load_reranker, rerank_results
+from styles import apply_styles
 
 
 # ============================================================
@@ -496,12 +497,19 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("🔎 Hybrid Search Engine")
+apply_styles()
 
-st.caption(
-    "Advanced document retrieval using BGE-small, Qdrant, "
-    "BM25 and Reciprocal Rank Fusion."
-)
+st.markdown("""
+<div class="hse-hero">
+  <div class="hse-hero-icon">⌕</div>
+  <div>
+    <div class="hse-eyebrow">WORKSPACE</div>
+    <h1>Hybrid <span>Search Engine</span></h1>
+    <p>Advanced document retrieval using BGE-small, Qdrant, BM25 and Reciprocal Rank Fusion.</p>
+  </div>
+  <div class="hse-status"><span></span> System Ready</div>
+</div>
+""", unsafe_allow_html=True)
 
 
 # ============================================================
@@ -557,7 +565,7 @@ for key, value in defaults.items():
 
 with st.sidebar:
 
-    st.header("📁 Document Management")
+    st.markdown("### 📁 Document Management")
 
     uploaded_files = st.file_uploader(
         "Upload PDF, DOCX or TXT",
@@ -647,6 +655,7 @@ with st.sidebar:
 
     st.divider()
 
+    st.markdown("---")
     st.subheader("📊 Knowledge Base")
 
     st.metric(
@@ -664,7 +673,7 @@ with st.sidebar:
 # 12. SEARCH CONTROLS
 # ============================================================
 
-st.header("💬 Search Documents")
+st.markdown("""<div class="hse-section-heading"><span class="hse-section-icon">⌕</span><div><h2>Search Documents</h2><p>Enter your question to find the most relevant information</p></div></div>""", unsafe_allow_html=True)
 
 query = st.text_input(
     "Enter your question",
@@ -889,7 +898,7 @@ if results is not None:
 # ============================================================
 
 st.divider()
-st.header("💬 Ask your documents (Baseline RAG)")
+st.markdown("""<div class="hse-section-heading hse-rag-heading"><span class="hse-section-icon">✦</span><div><h2>Ask your documents (Baseline RAG)</h2><p>Generate an answer from retrieved document evidence. The existing hybrid retrieval pipeline is reused.</p></div></div>""", unsafe_allow_html=True)
 st.caption(
     "Generate an answer from retrieved document evidence. "
     "The existing hybrid retrieval pipeline is reused."
@@ -986,6 +995,24 @@ if st.session_state.last_rag_result is not None:
 
 
 # ============================================================
+
+# ============================================================
+# RETRIEVAL PIPELINE VISUAL
+# ============================================================
+
+st.markdown("""
+<div class="hse-pipeline">
+  <div class="hse-pipeline-label">⌁ &nbsp; Retrieval Pipeline</div>
+  <div class="hse-stage hse-dense"><b>✣</b><span>Dense Retrieval<small>BGE-small</small></span></div>
+  <div class="hse-arrow">→</div>
+  <div class="hse-stage hse-sparse"><b>▤</b><span>Sparse Retrieval<small>BM25</small></span></div>
+  <div class="hse-arrow">→</div>
+  <div class="hse-stage hse-rrf"><b>⌘</b><span>RRF Fusion<small>Rank fusion</small></span></div>
+  <div class="hse-arrow">→</div>
+  <div class="hse-stage hse-rerank"><b>🏆</b><span>Cross-Encoder<small>Reranking</small></span></div>
+</div>
+""", unsafe_allow_html=True)
+
 # 15. FOOTER
 # ============================================================
 
