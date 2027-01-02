@@ -27,8 +27,9 @@ The retrieval pipeline follows this workflow:
 3. Qdrant retrieves semantically relevant document chunks.
 4. Sparse retrieval uses BM25 to find keyword-based matches.
 5. Reciprocal Rank Fusion combines both retrieval rankings.
-6. Metadata filtering helps narrow the results.
-7. The Streamlit interface displays the final ranked results.
+6. RRF combines the two ranked lists into a candidate pool.
+7. A Cross-Encoder scores each query-candidate pair and reranks the pool.
+8. The application returns the requested top-k results in reranked order.
 
 ## Technology Stack
 
@@ -38,6 +39,7 @@ The retrieval pipeline follows this workflow:
 - **Vector Database:** Qdrant
 - **Sparse Retrieval:** BM25 (rank_bm25)
 - **Hybrid Ranking:** Reciprocal Rank Fusion (RRF)
+- **Reranking:** Cross-Encoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`)
 - **Document Processing:** PyMuPDF and python-docx
 - **Data Processing:** NumPy
 - **Development Environment:** Google Colab
@@ -72,12 +74,20 @@ The retrieval pipeline follows this workflow:
 - Uses Reciprocal Rank Fusion (RRF).
 - Produces a unified ranking based on retrieval positions.
 
-### 5. Metadata Filtering
+### 5. Cross-Encoder Reranking
+
+- RRF first creates a candidate pool from dense and sparse retrieval.
+- The Cross-Encoder evaluates the query and each candidate chunk together.
+- Candidates are sorted by the model's relevance score before final top-k selection.
+- Original RRF, dense, sparse, and chunk metadata are retained for inspection.
+- The relevance score is a ranking signal, not a calibrated probability.
+
+### 6. Metadata Filtering
 
 - Supports filtering retrieved results using document metadata.
 - Helps narrow the search to relevant documents.
 
-### 6. Retrieval Result Analysis
+### 7. Retrieval Result Analysis
 
 Displays:
 
@@ -86,14 +96,15 @@ Displays:
 - Dense retrieval rank and similarity score.
 - Sparse retrieval rank and BM25 score.
 - Matched keywords.
-- Final RRF score.
+- Original RRF score.
+- Cross-Encoder relevance score and final reranked position.
 - Retrieved chunk text.
 
 ## Retrieval Methodology
 
 The project uses **Reciprocal Rank Fusion (RRF)** to combine results from Dense Retrieval and Sparse Retrieval.
 
-Instead of directly combining their raw scores, RRF combines the ranking positions of results from both retrieval systems.
+Instead of directly combining their raw scores, RRF combines the ranking positions of results from both retrieval systems. A Cross-Encoder then performs a second-stage relevance assessment on the fused candidates.
 
 - **Dense Retrieval:** Ranks document chunks based on semantic similarity.
 - **Sparse Retrieval:** Ranks document chunks based on keyword relevance using BM25.
@@ -126,13 +137,16 @@ These results represent the experimental retrieval evaluation, not a guarantee o
 hybrid-search-engine/
 │
 ├── app.py
+├── reranker.py
+├── test_reranker.py
+├── test_rag.py
 ├── requirements.txt
 ├── README.md
 ├── .gitignore
 └── __init__.py
 ```
 
-The main application logic is contained in `app.py`.
+The Streamlit application and hybrid retrieval orchestration are in `app.py`. Cross-Encoder scoring is isolated in `reranker.py`; its unit tests are in `test_reranker.py`.
 
 ## Installation and Local Setup
 
@@ -173,15 +187,18 @@ http://localhost:8501
 3. Allow the application to process and index the documents.
 4. Enter a natural-language search query.
 5. Select the number of results to retrieve.
-6. Review the dense, sparse, and hybrid retrieval results.
+6. Review the dense, sparse, RRF candidate, and Cross-Encoder reranked results.
 7. Inspect the retrieved text and metadata.
+8. Use the Baseline RAG section to generate an evidence-grounded answer.
 
 ## Current Limitations
 
-- The application is a retrieval engine, not a generative RAG chatbot. It retrieves relevant text chunks but does not generate answers using an LLM.
+- The baseline RAG answer-generation flow depends on the configured Groq model and API availability.
 - Qdrant currently uses in-memory storage.
 - Uploaded documents and their indexes are not backed by persistent cloud storage.
 - Data may need to be uploaded and indexed again after an application restart.
+- The Cross-Encoder adds inference latency because each RRF candidate is scored against the query.
+- The reranker model is downloaded on first startup and requires additional memory.
 - Retrieval quality depends on document quality, chunking, metadata, and query formulation.
 
 ## Future Improvements
@@ -250,6 +267,11 @@ and your account limits before deployment.
 
 ### RAG unit tests
 
-Run `python -m unittest -v test_rag.py`. The tests mock the Groq client and do
-not consume API quota.
+Run the unit tests with:
+
+```bash
+python -m unittest -v test_rag.py test_reranker.py
+```
+
+Reranker tests use a mocked Cross-Encoder, so they do not download model weights.
 
