@@ -673,76 +673,76 @@ with st.sidebar:
 # 12. SEARCH CONTROLS
 # ============================================================
 
-st.markdown("""<div class="hse-section-heading"><span class="hse-section-icon">⌕</span><div><h2>Search Documents</h2><p>Enter your question to find the most relevant information</p></div></div>""", unsafe_allow_html=True)
-
-query = st.text_input(
-    "Enter your question",
-    placeholder="What is the annual leave policy?"
-)
-
-col1, col2 = st.columns(2)
-
-with col1:
-
-    top_k = st.slider(
-        "Number of results",
-        min_value=1,
-        max_value=10,
-        value=5
+with st.container(border=True):
+    st.markdown("""<div class="hse-section-heading"><span class="hse-section-icon">⌕</span><div><h2>Search Documents</h2><p>Enter your question to find the most relevant information</p></div></div>""", unsafe_allow_html=True)
+    
+    query = st.text_input(
+        "Enter your question",
+        placeholder="What is the annual leave policy?"
     )
-
-with col2:
-
-    filenames = sorted(
-        set(st.session_state.indexed_documents.values())
-    )
-
-    selected_file = st.selectbox(
-        "Filter by document",
-        ["All Documents"] + filenames
-    )
-
-
-if st.button("🔍 Search", type="primary", use_container_width=True):
-
-    if not query.strip():
-
-        st.warning("Enter a search query.")
-
-    elif not st.session_state.chunks:
-
-        st.warning("Upload documents first.")
-
-    else:
-
-        filename_filter = (
-            None
-            if selected_file == "All Documents"
-            else selected_file
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+    
+        top_k = st.slider(
+            "Number of results",
+            min_value=1,
+            max_value=10,
+            value=5
         )
-
-        try:
-
-            with st.spinner("Searching documents..."):
-
-                results = hybrid_search(
-                    client=client,
-                    model=model,
-                    bm25=st.session_state.bm25,
-                    chunks=st.session_state.chunks,
-                    query=query,
-                    reranker=reranker,
-                    top_k=top_k,
-                    candidate_k=20,
-                    filename=filename_filter
-                )
-
-                st.session_state.last_results = results
-
-        except Exception as error:
-
-            st.error(f"Search error: {error}")
-
+    
+    with col2:
+    
+        filenames = sorted(
+            set(st.session_state.indexed_documents.values())
+        )
+    
+        selected_file = st.selectbox(
+            "Filter by document",
+            ["All Documents"] + filenames
+        )
+    
+    
+    if st.button("🔍 Search", type="primary", use_container_width=True):
+    
+        if not query.strip():
+    
+            st.warning("Enter a search query.")
+    
+        elif not st.session_state.chunks:
+    
+            st.warning("Upload documents first.")
+    
+        else:
+    
+            filename_filter = (
+                None
+                if selected_file == "All Documents"
+                else selected_file
+            )
+    
+            try:
+    
+                with st.spinner("Searching documents..."):
+    
+                    results = hybrid_search(
+                        client=client,
+                        model=model,
+                        bm25=st.session_state.bm25,
+                        chunks=st.session_state.chunks,
+                        query=query,
+                        reranker=reranker,
+                        top_k=top_k,
+                        candidate_k=20,
+                        filename=filename_filter
+                    )
+    
+                    st.session_state.last_results = results
+    
+            except Exception as error:
+    
+                st.error(f"Search error: {error}")
 
 # ============================================================
 # 13. ADVANCED RESULTS DISPLAY
@@ -897,104 +897,105 @@ if results is not None:
 # 14. BASELINE RAG QUESTION ANSWERING
 # ============================================================
 
-st.divider()
-st.markdown("""<div class="hse-section-heading hse-rag-heading"><span class="hse-section-icon">✦</span><div><h2>Ask your documents (Baseline RAG)</h2><p>Generate an answer from retrieved document evidence. The existing hybrid retrieval pipeline is reused.</p></div></div>""", unsafe_allow_html=True)
-st.caption(
-    "Generate an answer from retrieved document evidence. "
-    "The existing hybrid retrieval pipeline is reused."
-)
-
-rag_question = st.text_input(
-    "Ask a question about your uploaded documents",
-    placeholder="What is the annual leave policy?",
-    key="rag_question"
-)
-
-if st.button("✨ Generate RAG Answer", type="primary", use_container_width=True):
-
-    if not rag_question.strip():
-        st.warning("Enter a question first.")
-
-    elif not st.session_state.chunks or st.session_state.bm25 is None:
-        st.warning("Upload and index documents before asking a question.")
-
-    else:
-        groq_api_key = st.secrets.get("GROQ_API_KEY", "")
-
-        if not groq_api_key:
-            st.error("GROQ_API_KEY is missing from Streamlit Secrets.")
-
+with st.container(border=True):
+    st.divider()
+    st.markdown("""<div class="hse-section-heading hse-rag-heading"><span class="hse-section-icon">✦</span><div><h2>Ask your documents (Baseline RAG)</h2><p>Generate an answer from retrieved document evidence. The existing hybrid retrieval pipeline is reused.</p></div></div>""", unsafe_allow_html=True)
+    st.caption(
+        "Generate an answer from retrieved document evidence. "
+        "The existing hybrid retrieval pipeline is reused."
+    )
+    
+    rag_question = st.text_input(
+        "Ask a question about your uploaded documents",
+        placeholder="What is the annual leave policy?",
+        key="rag_question"
+    )
+    
+    if st.button("✨ Generate RAG Answer", type="primary", use_container_width=True):
+    
+        if not rag_question.strip():
+            st.warning("Enter a question first.")
+    
+        elif not st.session_state.chunks or st.session_state.bm25 is None:
+            st.warning("Upload and index documents before asking a question.")
+    
         else:
-            try:
-                with st.spinner("Retrieving evidence and generating an answer..."):
-                    rag_retrieval = hybrid_search(
-                        client=client,
-                        model=model,
-                        bm25=st.session_state.bm25,
-                        chunks=st.session_state.chunks,
-                        query=rag_question,
-                        reranker=reranker,
-                        top_k=top_k,
-                        candidate_k=20,
-                        filename=(None if selected_file == "All Documents" else selected_file)
-                    )
-
-                    rag_result = generate_rag_answer(
-                        question=rag_question,
-                        retrieval_result=rag_retrieval,
-                        api_key=groq_api_key,
-                        model=DEFAULT_LLM_MODEL
-                    )
-
-                    st.session_state.last_rag_result = rag_result
-                    st.session_state.rag_history.append({
-                        "question": rag_question,
-                        "result": rag_result
-                    })
-                    st.session_state.rag_history = st.session_state.rag_history[-10:]
-
-            except Exception as error:
-                st.error(f"RAG pipeline error: {error}")
-
-if st.session_state.last_rag_result is not None:
-    rag_result = st.session_state.last_rag_result
-
-    st.subheader("Answer")
-    if rag_result["status"] == "success":
-        st.success(rag_result["answer"])
-    elif rag_result["status"] == "insufficient_context":
-        st.warning(rag_result["answer"])
-    else:
-        st.error(rag_result["answer"])
-
-    st.caption(f"Model: {rag_result.get('model', DEFAULT_LLM_MODEL)}")
-
-    if rag_result.get("sources"):
-        st.subheader("Sources used")
-        for source in rag_result["sources"]:
-            page_label = source["page"] if source["page"] is not None else "N/A"
-            st.markdown(
-                f"**[{source['source_id']}] {source['filename']}** — "
-                f"Page: {page_label} | Chunk: {source['chunk_id'] or 'N/A'}"
-            )
-            if source.get("duplicate_sources"):
-                duplicate_names = sorted({item["filename"] for item in source["duplicate_sources"]})
-                st.caption("Duplicate copies also retrieved: " + ", ".join(duplicate_names))
-
-    with st.expander("Inspect context supplied to the LLM"):
-        for source in rag_result.get("context_sources", []):
-            st.markdown(f"**[{source['source_id']}] {source['filename']}**")
-            st.write(source["text"])
-
-    if st.session_state.rag_history:
-        with st.expander("Session chat history"):
-            for turn in reversed(st.session_state.rag_history):
-                st.markdown(f"**Question:** {turn['question']}")
-                st.markdown(f"**Answer:** {turn['result']['answer']}")
-                st.divider()
-
-
-# ============================================================
+            groq_api_key = st.secrets.get("GROQ_API_KEY", "")
+    
+            if not groq_api_key:
+                st.error("GROQ_API_KEY is missing from Streamlit Secrets.")
+    
+            else:
+                try:
+                    with st.spinner("Retrieving evidence and generating an answer..."):
+                        rag_retrieval = hybrid_search(
+                            client=client,
+                            model=model,
+                            bm25=st.session_state.bm25,
+                            chunks=st.session_state.chunks,
+                            query=rag_question,
+                            reranker=reranker,
+                            top_k=top_k,
+                            candidate_k=20,
+                            filename=(None if selected_file == "All Documents" else selected_file)
+                        )
+    
+                        rag_result = generate_rag_answer(
+                            question=rag_question,
+                            retrieval_result=rag_retrieval,
+                            api_key=groq_api_key,
+                            model=DEFAULT_LLM_MODEL
+                        )
+    
+                        st.session_state.last_rag_result = rag_result
+                        st.session_state.rag_history.append({
+                            "question": rag_question,
+                            "result": rag_result
+                        })
+                        st.session_state.rag_history = st.session_state.rag_history[-10:]
+    
+                except Exception as error:
+                    st.error(f"RAG pipeline error: {error}")
+    
+    if st.session_state.last_rag_result is not None:
+        rag_result = st.session_state.last_rag_result
+    
+        st.subheader("Answer")
+        if rag_result["status"] == "success":
+            st.success(rag_result["answer"])
+        elif rag_result["status"] == "insufficient_context":
+            st.warning(rag_result["answer"])
+        else:
+            st.error(rag_result["answer"])
+    
+        st.caption(f"Model: {rag_result.get('model', DEFAULT_LLM_MODEL)}")
+    
+        if rag_result.get("sources"):
+            st.subheader("Sources used")
+            for source in rag_result["sources"]:
+                page_label = source["page"] if source["page"] is not None else "N/A"
+                st.markdown(
+                    f"**[{source['source_id']}] {source['filename']}** — "
+                    f"Page: {page_label} | Chunk: {source['chunk_id'] or 'N/A'}"
+                )
+                if source.get("duplicate_sources"):
+                    duplicate_names = sorted({item["filename"] for item in source["duplicate_sources"]})
+                    st.caption("Duplicate copies also retrieved: " + ", ".join(duplicate_names))
+    
+        with st.expander("Inspect context supplied to the LLM"):
+            for source in rag_result.get("context_sources", []):
+                st.markdown(f"**[{source['source_id']}] {source['filename']}**")
+                st.write(source["text"])
+    
+        if st.session_state.rag_history:
+            with st.expander("Session chat history"):
+                for turn in reversed(st.session_state.rag_history):
+                    st.markdown(f"**Question:** {turn['question']}")
+                    st.markdown(f"**Answer:** {turn['result']['answer']}")
+                    st.divider()
+    
+    
+    # ============================================================
 
 # ============================================================
 # RETRIEVAL PIPELINE VISUAL
